@@ -1,0 +1,62 @@
+name: Build Windows mhgurecomp (510 plugins)
+
+on:
+  push:
+    branches:
+      - 0.23.4-max-plugins-512
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 UCRT64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            make
+            git
+            diffutils
+            curl
+            tar
+            xz
+            mingw-w64-ucrt-x86_64-clang
+            mingw-w64-ucrt-x86_64-lld
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-libusb
+            mingw-w64-ucrt-x86_64-shaderc
+            mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-vulkan-headers
+            mingw-w64-ucrt-x86_64-vulkan-loader
+            mingw-w64-ucrt-x86_64-vulkan-memory-allocator
+            mingw-w64-ucrt-x86_64-zstd
+            mingw-w64-ucrt-x86_64-zlib
+
+      - name: Build mhgurecomp.exe
+        run: |
+          set -euo pipefail
+          make -j"$(nproc)" build/mhgurecomp.exe VERSION=0.23.4-max512 GAMELIB_ID=f6c390a138c688b1
+          ls -lh build/mhgurecomp.exe
+          grep -aob "f6c390a138c688b1" build/mhgurecomp.exe
+          grep -aob "0.23.4-max512" build/mhgurecomp.exe
+          mkdir -p dist_out
+          cp build/mhgurecomp.exe dist_out/
+          if [ -f obj/sdl3-3.4.18/bin/SDL3.dll ]; then cp obj/sdl3-3.4.18/bin/SDL3.dll dist_out/; fi
+
+      - name: Upload mhgurecomp.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mhgurecomp-0.23.4-max512-win64
+          path: dist_out/
+          retention-days: 14
